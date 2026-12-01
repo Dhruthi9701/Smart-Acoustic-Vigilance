@@ -47,8 +47,8 @@ def plot_model_comparison(reports: Dict[str, Any], output_path: Path) -> Path:
     labels = ["Accuracy", "Precision", "Recall", "F1-Score"]
 
     x = np.arange(len(model_names))
-    width = 0.18
-    fig, ax = plt.subplots(figsize=(10.5, 5.4), dpi=150)
+    width = 0.19
+    fig, ax = plt.subplots(figsize=(12.5, 5.8), dpi=150)
 
     for idx, (m_key, m_label) in enumerate(zip(metric_keys, labels)):
         vals = [getattr(reports[m], m_key) * 100.0 for m in model_names]
@@ -57,18 +57,20 @@ def plot_model_comparison(reports: Dict[str, Any], output_path: Path) -> Path:
         for bar, v in zip(bars, vals):
             ax.text(
                 bar.get_x() + bar.get_width() / 2.0,
-                v + 1.0,
+                v + 1.2,
                 f"{v:.1f}",
                 ha="center",
                 va="bottom",
-                fontsize=7.5,
+                fontsize=7.0,
+                rotation=45,
             )
 
-    ax.set_ylim(0, 112)
+    display_names = [m.upper().replace("_", "\n") for m in model_names]
+    ax.set_ylim(0, 118)
     ax.set_xticks(x)
-    ax.set_xticklabels([m.upper() for m in model_names], fontsize=10, fontweight="bold")
+    ax.set_xticklabels(display_names, fontsize=9.5, fontweight="bold")
     ax.set_ylabel("Score (%)", fontsize=10)
-    ax.set_title("Classifier Benchmark Comparison (SVM vs MLP vs RF vs KNN vs Hybrid)", fontsize=12, fontweight="bold")
+    ax.set_title("Classifier Benchmark Comparison (All 7 Models)", fontsize=12, fontweight="bold")
     ax.legend(loc="lower right", frameon=True)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
     plt.tight_layout()

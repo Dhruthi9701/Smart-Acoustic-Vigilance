@@ -29,7 +29,17 @@ class AudioPreprocessor:
         if len(audio) == target_len:
             return audio
         if len(audio) > target_len:
-            return audio[:target_len]
+            # Select the target_len window with highest RMS energy so the scream isn't truncated
+            step = max(1, target_len // 8)
+            best_start = 0
+            best_energy = -1.0
+            for start in range(0, len(audio) - target_len + 1, step):
+                win = audio[start : start + target_len]
+                energy = float(np.mean(win ** 2))
+                if energy > best_energy:
+                    best_energy = energy
+                    best_start = start
+            return audio[best_start : best_start + target_len]
         return np.pad(audio, (0, target_len - len(audio)), mode="constant").astype(np.float32)
 
     def process(self, audio: np.ndarray) -> np.ndarray:

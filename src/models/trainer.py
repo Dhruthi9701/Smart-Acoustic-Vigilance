@@ -88,14 +88,18 @@ class ModelTrainer:
             for fold_idx, (train_idx, val_idx) in enumerate(skf.split(X, y)):
                 aug_waves: List[np.ndarray] = []
                 aug_labels: List[int] = []
+                n_pos = int(np.sum(y[train_idx] == 1))
+                n_neg = int(np.sum(y[train_idx] == 0))
+                imbalanced = n_pos < int(0.7 * n_neg)
                 for idx in train_idx:
                     wf = waveforms[idx]
                     lbl = int(y[idx])
                     aug_waves.append(wf)
                     aug_labels.append(lbl)
-                    for aug_wf in augment_waveform(wf, seed=self.random_state + fold_idx * 100 + idx):
-                        aug_waves.append(aug_wf)
-                        aug_labels.append(lbl)
+                    if not imbalanced or lbl == 1:
+                        for aug_wf in augment_waveform(wf, seed=self.random_state + fold_idx * 100 + idx):
+                            aug_waves.append(aug_wf)
+                            aug_labels.append(lbl)
 
                 X_tr_aug = self._featurize(aug_waves)
                 y_tr_aug = np.array(aug_labels, dtype=np.int64)

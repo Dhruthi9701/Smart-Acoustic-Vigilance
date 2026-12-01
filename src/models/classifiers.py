@@ -21,7 +21,17 @@ class ScreamClassifierFactory:
             return Pipeline(
                 [
                     ("scaler", StandardScaler()),
-                    ("clf", SVC(C=10.0, kernel="rbf", gamma="scale", probability=True, random_state=random_state)),
+                    (
+                        "clf",
+                        SVC(
+                            C=2.0,
+                            kernel="rbf",
+                            gamma="scale",
+                            class_weight="balanced",
+                            probability=True,
+                            random_state=random_state,
+                        ),
+                    ),
                 ]
             )
         if key == "mlp":
@@ -31,9 +41,10 @@ class ScreamClassifierFactory:
                     (
                         "clf",
                         MLPClassifier(
-                            hidden_layer_sizes=(128, 64, 32),
+                            hidden_layer_sizes=(128, 64),
                             activation="relu",
-                            max_iter=500,
+                            alpha=0.05,
+                            max_iter=600,
                             early_stopping=False,
                             random_state=random_state,
                         ),
@@ -44,14 +55,21 @@ class ScreamClassifierFactory:
             return Pipeline(
                 [
                     ("scaler", StandardScaler()),
-                    ("clf", RandomForestClassifier(n_estimators=150, random_state=random_state)),
+                    (
+                        "clf",
+                        RandomForestClassifier(
+                            n_estimators=300,
+                            class_weight="balanced",
+                            random_state=random_state,
+                        ),
+                    ),
                 ]
             )
         if key == "knn":
             return Pipeline(
                 [
                     ("scaler", StandardScaler()),
-                    ("clf", KNeighborsClassifier(n_neighbors=5)),
+                    ("clf", KNeighborsClassifier(n_neighbors=5, weights="distance")),
                 ]
             )
         if key == "hybrid_cnn_svm":
@@ -59,37 +77,66 @@ class ScreamClassifierFactory:
                 [
                     ("scaler", StandardScaler()),
                     ("proj", PCA(n_components=0.95, random_state=random_state)),
-                    ("clf", SVC(C=8.0, kernel="rbf", probability=True, random_state=random_state)),
+                    (
+                        "clf",
+                        SVC(
+                            C=2.0,
+                            kernel="rbf",
+                            class_weight="balanced",
+                            probability=True,
+                            random_state=random_state,
+                        ),
+                    ),
                 ]
             )
         if key == "fast_svm":
             return Pipeline(
                 [
                     ("scaler", StandardScaler()),
-                    ("select", SelectKBest(score_func=f_classif, k=32)),
-                    ("clf", SVC(C=12.0, kernel="rbf", gamma="scale", probability=True, random_state=random_state)),
-                ]
-            )
-        if key == "optimized_ensemble":
-            svm_est = SVC(C=12.0, kernel="rbf", gamma="scale", probability=True, random_state=random_state)
-            mlp_est = MLPClassifier(
-                hidden_layer_sizes=(128, 64),
-                activation="relu",
-                alpha=1e-3,
-                max_iter=500,
-                random_state=random_state,
-            )
-            et_est = ExtraTreesClassifier(n_estimators=120, random_state=random_state)
-            return Pipeline(
-                [
-                    ("scaler", StandardScaler()),
                     ("select", SelectKBest(score_func=f_classif, k=48)),
                     (
                         "clf",
+                        SVC(
+                            C=2.0,
+                            kernel="rbf",
+                            gamma="scale",
+                            class_weight="balanced",
+                            probability=True,
+                            random_state=random_state,
+                        ),
+                    ),
+                ]
+            )
+        if key == "optimized_ensemble":
+            svm_est = SVC(
+                C=2.0,
+                kernel="rbf",
+                gamma="scale",
+                class_weight="balanced",
+                probability=True,
+                random_state=random_state,
+            )
+            mlp_est = MLPClassifier(
+                hidden_layer_sizes=(128, 64),
+                activation="relu",
+                alpha=0.05,
+                max_iter=600,
+                random_state=random_state,
+            )
+            et_est = ExtraTreesClassifier(
+                n_estimators=300,
+                class_weight="balanced",
+                random_state=random_state,
+            )
+            return Pipeline(
+                [
+                    ("scaler", StandardScaler()),
+                    (
+                        "clf",
                         VotingClassifier(
-                            estimators=[("svm", svm_est), ("mlp", mlp_est), ("et", et_est)],
+                            estimators=[("et", et_est), ("svm", svm_est), ("mlp", mlp_est)],
                             voting="soft",
-                            weights=[2, 2, 1],
+                            weights=[3, 2, 1],
                         ),
                     ),
                 ]

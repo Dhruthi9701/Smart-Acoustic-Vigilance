@@ -43,10 +43,12 @@ def _synthesize_scream(rng: np.random.Generator, sr: int = 22050, duration: floa
         env[onset_idx : onset_idx + ramp] = np.linspace(0.0, 1.0, ramp)
         env[onset_idx + ramp : end_idx] = 1.0
 
-    # Add realistic vocal harshness + background noise
-    harshness = rng.normal(0.0, 0.08, size=n)
-    bg_noise = rng.normal(0.0, rng.uniform(0.01, 0.06), size=n)
-    out = (sig * env + harshness * env + bg_noise).astype(np.float32)
+    # Add realistic vocal harshness + environmental noise (including low-SNR masked screams)
+    harshness = rng.normal(0.0, 0.10, size=n)
+    noise_level = rng.uniform(0.03, 0.28)
+    bg_noise = rng.normal(0.0, noise_level, size=n)
+    traffic_hum = rng.uniform(0.0, 0.15) * np.sin(2 * np.pi * rng.uniform(70.0, 180.0) * t)
+    out = (sig * env + harshness * env + bg_noise + traffic_hum).astype(np.float32)
     peak = np.max(np.abs(out)) + 1e-8
     return (0.9 * out / peak).astype(np.float32)
 
@@ -74,10 +76,15 @@ def _synthesize_non_scream(
     elif kind == "traffic":
         white = rng.normal(0.0, 0.2, size=n)
         out = np.convolve(white, np.ones(15) / 15.0, mode="same")
-    else:  # laughter / ambient pulse
-        f0 = rng.uniform(300.0, 520.0)
+    elif kind == "siren":
+        f0 = rng.uniform(650.0, 1150.0)
+        sweep = f0 + 250.0 * np.sin(2 * np.pi * 1.2 * t)
+        phase = 2 * np.pi * np.cumsum(sweep) / sr
+        out = 0.55 * np.sin(phase) + rng.normal(0.0, 0.05, size=n)
+    else:  # laughter / excited shouting
+        f0 = rng.uniform(350.0, 720.0)
         pulses = np.maximum(0.0, np.sin(2 * np.pi * 4.5 * t))
-        out = 0.5 * np.sin(2 * np.pi * f0 * t) * pulses + rng.normal(0.0, 0.03, size=n)
+        out = 0.5 * np.sin(2 * np.pi * f0 * t) * pulses + rng.normal(0.0, 0.06, size=n)
 
     peak = np.max(np.abs(out)) + 1e-8
     return (0.8 * out / peak).astype(np.float32)
@@ -98,7 +105,7 @@ def generate_synthetic_dataset(
         wf = _synthesize_scream(rng, sr=sample_rate, duration=duration_sec)
         samples.append(AudioSample(waveform=wf, label=1, category="scream", sample_rate=sample_rate))
 
-    non_scream_kinds = ("speech", "music", "traffic", "laughter")
+    non_scream_kinds = ("speech", "music", "traffic", "laughter", "siren")
     for idx in range(n_non_screams):
         kind = non_scream_kinds[idx % len(non_scream_kinds)]
         wf = _synthesize_non_scream(rng, sr=sample_rate, duration=duration_sec, kind=kind)

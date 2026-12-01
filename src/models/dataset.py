@@ -19,36 +19,38 @@ class AudioSample:
 
 
 def _synthesize_scream(rng: np.random.Generator, sr: int = 22050, duration: float = 3.0) -> np.ndarray:
-    """Synthesize a high-pitched, abrupt-onset frequency-modulated distress scream."""
+    """Synthesize a distress scream across male/female/child pitch ranges with realistic noise masking."""
     n = int(sr * duration)
     t = np.linspace(0, duration, n, endpoint=False)
-    f0 = rng.uniform(900.0, 2200.0)
-    vibrato = rng.uniform(8.0, 22.0) * np.sin(2 * np.pi * rng.uniform(5.0, 11.0) * t)
-    inst_freq = f0 + vibrato + rng.uniform(-120.0, 120.0) * t
+    # Realistic scream F0: male (~450-950 Hz) to female/child (~950-2400 Hz)
+    f0 = rng.uniform(480.0, 2300.0)
+    vibrato = rng.uniform(10.0, 35.0) * np.sin(2 * np.pi * rng.uniform(4.0, 12.0) * t)
+    inst_freq = f0 + vibrato + rng.uniform(-180.0, 180.0) * t
     phase = 2 * np.pi * np.cumsum(inst_freq) / sr
 
     sig = (
-        0.55 * np.sin(phase)
-        + 0.25 * np.sin(2.0 * phase + 0.4)
-        + 0.15 * np.sin(3.0 * phase + 0.9)
+        0.52 * np.sin(phase)
+        + 0.28 * np.sin(2.0 * phase + rng.uniform(0.0, 1.0))
+        + 0.16 * np.sin(3.0 * phase + rng.uniform(0.0, 1.5))
     )
 
-    # Abrupt onset burst envelope
-    onset_idx = int(rng.uniform(0.05, 0.35) * n)
-    burst_len = int(rng.uniform(0.45, 0.85) * n)
+    # Abrupt onset burst envelope (some distant/short screams, some sustained)
+    onset_idx = int(rng.uniform(0.05, 0.45) * n)
+    burst_len = int(rng.uniform(0.22, 0.80) * n)
     env = np.zeros(n, dtype=np.float32)
     end_idx = min(n, onset_idx + burst_len)
-    ramp = min(int(0.02 * sr), end_idx - onset_idx)
+    ramp = min(int(0.025 * sr), end_idx - onset_idx)
     if ramp > 0:
         env[onset_idx : onset_idx + ramp] = np.linspace(0.0, 1.0, ramp)
-        env[onset_idx + ramp : end_idx] = 1.0
+        env[onset_idx + ramp : end_idx] = rng.uniform(0.45, 1.0)
 
-    # Add realistic vocal harshness + environmental noise (including low-SNR masked screams)
-    harshness = rng.normal(0.0, 0.10, size=n)
-    noise_level = rng.uniform(0.03, 0.28)
+    # Realistic vocal harshness + heavy environmental masking (traffic, crowd, distant mic)
+    scream_gain = rng.uniform(0.35, 1.0)
+    harshness = rng.normal(0.0, 0.14, size=n)
+    noise_level = rng.uniform(0.08, 0.45)
     bg_noise = rng.normal(0.0, noise_level, size=n)
-    traffic_hum = rng.uniform(0.0, 0.15) * np.sin(2 * np.pi * rng.uniform(70.0, 180.0) * t)
-    out = (sig * env + harshness * env + bg_noise + traffic_hum).astype(np.float32)
+    traffic_hum = rng.uniform(0.05, 0.30) * np.sin(2 * np.pi * rng.uniform(80.0, 320.0) * t)
+    out = (scream_gain * (sig * env + harshness * env) + bg_noise + traffic_hum).astype(np.float32)
     peak = np.max(np.abs(out)) + 1e-8
     return (0.9 * out / peak).astype(np.float32)
 
@@ -56,38 +58,43 @@ def _synthesize_scream(rng: np.random.Generator, sr: int = 22050, duration: floa
 def _synthesize_non_scream(
     rng: np.random.Generator, sr: int = 22050, duration: float = 3.0, kind: str = "speech"
 ) -> np.ndarray:
-    """Synthesize non-scream audio: conversational speech, traffic noise, music, or laughter."""
+    """Synthesize non-scream audio including hard negatives (shouting, sirens, laughter, music, traffic)."""
     n = int(sr * duration)
     t = np.linspace(0, duration, n, endpoint=False)
 
     if kind == "speech":
-        f0 = rng.uniform(110.0, 260.0)
-        sig = 0.5 * np.sin(2 * np.pi * f0 * t) + 0.25 * np.sin(2 * np.pi * 2 * f0 * t)
-        mod = 0.5 * (1.0 + np.sin(2 * np.pi * rng.uniform(2.5, 5.0) * t))
-        out = sig * mod + rng.normal(0.0, 0.03, size=n)
+        f0 = rng.uniform(120.0, 340.0)
+        sig = 0.5 * np.sin(2 * np.pi * f0 * t) + 0.30 * np.sin(2 * np.pi * 2 * f0 * t)
+        mod = 0.5 * (1.0 + np.sin(2 * np.pi * rng.uniform(2.5, 6.0) * t))
+        out = sig * mod + rng.normal(0.0, rng.uniform(0.04, 0.18), size=n)
     elif kind == "music":
-        base = rng.uniform(220.0, 440.0)
+        base = rng.uniform(240.0, 720.0)
         out = (
             0.35 * np.sin(2 * np.pi * base * t)
             + 0.30 * np.sin(2 * np.pi * (base * 1.25) * t)
             + 0.25 * np.sin(2 * np.pi * (base * 1.5) * t)
         )
-        out += rng.normal(0.0, 0.02, size=n)
+        out += rng.normal(0.0, rng.uniform(0.04, 0.16), size=n)
     elif kind == "traffic":
-        white = rng.normal(0.0, 0.2, size=n)
-        out = np.convolve(white, np.ones(15) / 15.0, mode="same")
+        white = rng.normal(0.0, 0.28, size=n)
+        out = np.convolve(white, np.ones(9) / 9.0, mode="same")
+        # Occasional car horn
+        if rng.random() > 0.45:
+            horn_t = (t > 0.8) & (t < 1.6)
+            out[horn_t] += 0.45 * np.sin(2 * np.pi * rng.uniform(420.0, 880.0) * t[horn_t])
     elif kind == "siren":
-        f0 = rng.uniform(650.0, 1150.0)
-        sweep = f0 + 250.0 * np.sin(2 * np.pi * 1.2 * t)
+        f0 = rng.uniform(650.0, 1550.0)
+        sweep = f0 + 300.0 * np.sin(2 * np.pi * rng.uniform(1.0, 2.5) * t)
         phase = 2 * np.pi * np.cumsum(sweep) / sr
-        out = 0.55 * np.sin(phase) + rng.normal(0.0, 0.05, size=n)
-    else:  # laughter / excited shouting
-        f0 = rng.uniform(350.0, 720.0)
-        pulses = np.maximum(0.0, np.sin(2 * np.pi * 4.5 * t))
-        out = 0.5 * np.sin(2 * np.pi * f0 * t) * pulses + rng.normal(0.0, 0.06, size=n)
+        out = 0.55 * np.sin(phase) + rng.normal(0.0, rng.uniform(0.06, 0.20), size=n)
+    else:  # shouting / joyful scream / laughter (hard negative!)
+        f0 = rng.uniform(420.0, 1250.0)
+        pulses = np.maximum(0.0, np.sin(2 * np.pi * rng.uniform(2.5, 5.5) * t))
+        sig = 0.5 * np.sin(2 * np.pi * f0 * t) + 0.25 * np.sin(2 * np.pi * 2 * f0 * t)
+        out = sig * pulses + rng.normal(0.0, rng.uniform(0.06, 0.22), size=n)
 
     peak = np.max(np.abs(out)) + 1e-8
-    return (0.8 * out / peak).astype(np.float32)
+    return (0.85 * out / peak).astype(np.float32)
 
 
 def generate_synthetic_dataset(

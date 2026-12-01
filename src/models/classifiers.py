@@ -33,7 +33,7 @@ class ScreamClassifierFactory:
                             hidden_layer_sizes=(128, 64, 32),
                             activation="relu",
                             max_iter=500,
-                            early_stopping=True,
+                            early_stopping=False,
                             random_state=random_state,
                         ),
                     ),

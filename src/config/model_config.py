@@ -21,5 +21,5 @@ class ModelConfig:
     rf_n_estimators: int = 150
     knn_n_neighbors: int = 5
     supported_models: Tuple[str, ...] = field(
-        default=("svm", "mlp", "rf", "knn", "hybrid_cnn_svm")
+        default=("svm", "mlp", "rf", "knn", "hybrid_cnn_svm", "fast_svm", "optimized_ensemble")
     )

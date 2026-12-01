@@ -1,7 +1,8 @@
 """Classifier factory for SVM, MLP, Random Forest, KNN, and Hybrid CNN-SVM."""
 
 from sklearn.decomposition import PCA
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier, VotingClassifier
+from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
@@ -59,6 +60,38 @@ class ScreamClassifierFactory:
                     ("scaler", StandardScaler()),
                     ("proj", PCA(n_components=0.95, random_state=random_state)),
                     ("clf", SVC(C=8.0, kernel="rbf", probability=True, random_state=random_state)),
+                ]
+            )
+        if key == "fast_svm":
+            return Pipeline(
+                [
+                    ("scaler", StandardScaler()),
+                    ("select", SelectKBest(score_func=f_classif, k=32)),
+                    ("clf", SVC(C=12.0, kernel="rbf", gamma="scale", probability=True, random_state=random_state)),
+                ]
+            )
+        if key == "optimized_ensemble":
+            svm_est = SVC(C=12.0, kernel="rbf", gamma="scale", probability=True, random_state=random_state)
+            mlp_est = MLPClassifier(
+                hidden_layer_sizes=(128, 64),
+                activation="relu",
+                alpha=1e-3,
+                max_iter=500,
+                random_state=random_state,
+            )
+            et_est = ExtraTreesClassifier(n_estimators=120, random_state=random_state)
+            return Pipeline(
+                [
+                    ("scaler", StandardScaler()),
+                    ("select", SelectKBest(score_func=f_classif, k=48)),
+                    (
+                        "clf",
+                        VotingClassifier(
+                            estimators=[("svm", svm_est), ("mlp", mlp_est), ("et", et_est)],
+                            voting="soft",
+                            weights=[2, 2, 1],
+                        ),
+                    ),
                 ]
             )
         raise ValueError(f"Unsupported model name: {model_name}")

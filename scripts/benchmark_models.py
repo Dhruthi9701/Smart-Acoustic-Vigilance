@@ -1,7 +1,11 @@
 """Benchmark inference latency and accuracy across all supported classifiers."""
 
+from pathlib import Path
+import sys
 import time
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.pipeline_runner import SmartAcousticVigilanceApp
 

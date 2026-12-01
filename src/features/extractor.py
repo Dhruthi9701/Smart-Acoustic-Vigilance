@@ -7,8 +7,13 @@ import numpy as np
 from src.features.chroma import compute_chroma
 from src.features.mfcc import compute_delta, compute_mfcc
 from src.features.spectral import (
+    compute_onset_strength,
+    compute_pitch_f0,
     compute_spectral_bandwidth,
     compute_spectral_centroid,
+    compute_spectral_contrast,
+    compute_spectral_flatness,
+    compute_spectral_flux,
     compute_spectral_rolloff,
     compute_zero_crossing_rate,
 )
@@ -44,6 +49,14 @@ class AcousticFeatureExtractor:
             names.append(f"spectral_rolloff_{stat}")
             names.append(f"spectral_bandwidth_{stat}")
             names.append(f"zcr_{stat}")
+            names.append(f"spectral_flatness_{stat}")
+            names.append(f"spectral_flux_{stat}")
+            names.append(f"onset_strength_{stat}")
+            names.append(f"pitch_f0_{stat}")
+        names.extend(["spectral_flux_max", "onset_strength_max", "pitch_f0_max"])
+
+        for b in range(6):
+            names.extend([f"spectral_contrast_{b}_mean", f"spectral_contrast_{b}_std"])
 
         for c in range(self.n_chroma):
             names.extend([f"chroma_{c}_mean", f"chroma_{c}_std"])
@@ -79,6 +92,10 @@ class AcousticFeatureExtractor:
         )
         bandwidth = compute_spectral_bandwidth(sig, self.sample_rate, self.n_fft, self.hop_length)
         zcr = compute_zero_crossing_rate(sig, self.n_fft, self.hop_length)
+        flatness = compute_spectral_flatness(sig, self.sample_rate, self.n_fft, self.hop_length)
+        flux = compute_spectral_flux(sig, self.sample_rate, self.n_fft, self.hop_length)
+        onset = compute_onset_strength(sig, self.sample_rate, self.n_fft, self.hop_length)
+        f0 = compute_pitch_f0(sig, self.sample_rate, self.n_fft, self.hop_length)
 
         parts.append(
             np.array(
@@ -92,10 +109,25 @@ class AcousticFeatureExtractor:
                     np.std(bandwidth),
                     np.mean(zcr),
                     np.std(zcr),
+                    np.mean(flatness),
+                    np.std(flatness),
+                    np.mean(flux),
+                    np.std(flux),
+                    np.mean(onset),
+                    np.std(onset),
+                    np.mean(f0),
+                    np.std(f0),
+                    np.max(flux),
+                    np.max(onset),
+                    np.max(f0),
                 ],
                 dtype=np.float32,
             )
         )
+
+        contrast = compute_spectral_contrast(sig, self.sample_rate, self.n_fft, self.hop_length, n_bands=6)
+        contrast_stats = np.column_stack([np.mean(contrast, axis=1), np.std(contrast, axis=1)]).ravel()
+        parts.append(contrast_stats)
 
         chroma = compute_chroma(sig, self.sample_rate, self.n_fft, self.hop_length, self.n_chroma)
         chroma_stats = np.column_stack([np.mean(chroma, axis=1), np.std(chroma, axis=1)]).ravel()

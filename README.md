@@ -2,9 +2,6 @@
 
 **An AI-Driven Scream Detection and Alerting System with Automated Video Forensics**
 
-Based on the IEEE research paper:
-> *Smart Acoustic Vigilance : An AI-Driven Scream Detection and Alerting System with Automated Video Forensics*  
-> Sahana B, S Mayur, Saniha Manjunath, Shreya K, Thejaswini Adoor — Dept. of CSE, RNS Institute of Technology, Bengaluru, India.
 
 ---
 

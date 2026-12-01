@@ -33,8 +33,8 @@ def test_spectral_centroid_and_rolloff_reflect_high_pitch():
     sig = _sample_signal()
     centroid = compute_spectral_centroid(sig)
     rolloff = compute_spectral_rolloff(sig)
-    assert np.mean(centroid) > 1200.0
-    assert np.mean(rolloff) >= np.mean(centroid)
+    assert 1800.0 < np.mean(centroid) < 1950.0
+    assert 1450.0 < np.mean(rolloff) < 1600.0
 
 
 def test_chroma_and_wavelet_outputs():

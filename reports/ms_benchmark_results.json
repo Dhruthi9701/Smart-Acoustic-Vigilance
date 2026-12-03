@@ -1,0 +1,164 @@
+{
+  "dataset": {
+    "total": 255,
+    "scream": 92,
+    "non_scream": 163
+  },
+  "best_model": "hybrid_cnn_svm",
+  "models": [
+    {
+      "model": "svm",
+      "acc_mean": 90.2,
+      "acc_std": 3.28,
+      "prec_mean": 85.57,
+      "rec_mean": 88.13,
+      "f1_mean": 86.74,
+      "f1_std": 4.06,
+      "auc_mean": 0.9698,
+      "fpr_mean": 8.64,
+      "latency_ms": 0.927,
+      "size_kb": 177.1
+    },
+    {
+      "model": "mlp",
+      "acc_mean": 90.59,
+      "acc_std": 3.14,
+      "prec_mean": 86.27,
+      "rec_mean": 88.07,
+      "f1_mean": 87.12,
+      "f1_std": 4.11,
+      "auc_mean": 0.9634,
+      "fpr_mean": 8.01,
+      "latency_ms": 0.585,
+      "size_kb": 449.5
+    },
+    {
+      "model": "rf",
+      "acc_mean": 88.63,
+      "acc_std": 2.88,
+      "prec_mean": 82.4,
+      "rec_mean": 88.07,
+      "f1_mean": 84.96,
+      "f1_std": 3.02,
+      "auc_mean": 0.9531,
+      "fpr_mean": 11.1,
+      "latency_ms": 25.642,
+      "size_kb": 965.2
+    },
+    {
+      "model": "knn",
+      "acc_mean": 84.71,
+      "acc_std": 5.46,
+      "prec_mean": 73.12,
+      "rec_mean": 92.51,
+      "f1_mean": 81.54,
+      "f1_std": 6.17,
+      "auc_mean": 0.9416,
+      "fpr_mean": 19.7,
+      "latency_ms": 4.894,
+      "size_kb": 157.2
+    },
+    {
+      "model": "hybrid_cnn_svm",
+      "acc_mean": 91.37,
+      "acc_std": 1.57,
+      "prec_mean": 87.03,
+      "rec_mean": 90.23,
+      "f1_mean": 88.37,
+      "f1_std": 1.35,
+      "auc_mean": 0.9734,
+      "fpr_mean": 7.99,
+      "latency_ms": 1.512,
+      "size_kb": 103.5
+    },
+    {
+      "model": "fast_svm",
+      "acc_mean": 91.37,
+      "acc_std": 2.0,
+      "prec_mean": 89.07,
+      "rec_mean": 87.02,
+      "f1_mean": 87.91,
+      "f1_std": 2.77,
+      "auc_mean": 0.9347,
+      "fpr_mean": 6.16,
+      "latency_ms": 1.321,
+      "size_kb": 50.8
+    },
+    {
+      "model": "optimized_ensemble",
+      "acc_mean": 89.41,
+      "acc_std": 4.4,
+      "prec_mean": 83.45,
+      "rec_mean": 89.18,
+      "f1_mean": 86.06,
+      "f1_std": 5.27,
+      "auc_mean": 0.9738,
+      "fpr_mean": 10.51,
+      "latency_ms": 28.314,
+      "size_kb": 2987.5
+    },
+    {
+      "model": "spectrogram_cnn",
+      "acc_mean": 83.92,
+      "acc_std": 8.17,
+      "prec_mean": 77.25,
+      "rec_mean": 87.02,
+      "f1_mean": 80.52,
+      "f1_std": 6.45,
+      "auc_mean": 0.9579,
+      "fpr_mean": 17.73,
+      "latency_ms": 17.747,
+      "size_kb": 109.7
+    }
+  ],
+  "category_error_analysis": {
+    "car_horn": {
+      "count": 8,
+      "error_rate_pct": 25.0
+    },
+    "clapping": {
+      "count": 8,
+      "error_rate_pct": 0.0
+    },
+    "coughing": {
+      "count": 8,
+      "error_rate_pct": 0.0
+    },
+    "crying_baby": {
+      "count": 8,
+      "error_rate_pct": 12.5
+    },
+    "engine": {
+      "count": 8,
+      "error_rate_pct": 0.0
+    },
+    "footsteps": {
+      "count": 8,
+      "error_rate_pct": 0.0
+    },
+    "laughing": {
+      "count": 8,
+      "error_rate_pct": 0.0
+    },
+    "non_scream": {
+      "count": 20,
+      "error_rate_pct": 20.0
+    },
+    "rain": {
+      "count": 8,
+      "error_rate_pct": 0.0
+    },
+    "scream": {
+      "count": 92,
+      "error_rate_pct": 9.78
+    },
+    "siren": {
+      "count": 8,
+      "error_rate_pct": 62.5
+    },
+    "speech_or_laughter": {
+      "count": 71,
+      "error_rate_pct": 1.41
+    }
+  }
+}
